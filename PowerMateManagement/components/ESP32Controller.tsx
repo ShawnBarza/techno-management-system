@@ -37,13 +37,13 @@ export const ESP32Controller: React.FC = () => {
     setIsConnected(true);
     
     setRelay1Timer(prev => ({
-      on: userIsEditingRef.current.r1_on ? prev.on : formatTime(newStatus.r1_on),
-      off: userIsEditingRef.current.r1_off ? prev.off : formatTime(newStatus.r1_off)
+      on: userIsEditingRef.current.r1_on ? prev.on : formatTimerInput(newStatus.r1_on),
+      off: userIsEditingRef.current.r1_off ? prev.off : formatTimerInput(newStatus.r1_off)
     }));
     
     setRelay2Timer(prev => ({
-      on: userIsEditingRef.current.r2_on ? prev.on : formatTime(newStatus.r2_on),
-      off: userIsEditingRef.current.r2_off ? prev.off : formatTime(newStatus.r2_off)
+      on: userIsEditingRef.current.r2_on ? prev.on : formatTimerInput(newStatus.r2_on),
+      off: userIsEditingRef.current.r2_off ? prev.off : formatTimerInput(newStatus.r2_off)
     }));
   }, []);
 
@@ -92,9 +92,9 @@ export const ESP32Controller: React.FC = () => {
               const onTime = relay === 1 ? currentStatus.r1_on : currentStatus.r2_on;
               const offTime = relay === 1 ? currentStatus.r1_off : currentStatus.r2_off;
 
-              if (onTime !== offTime) {
+              if (onTime !== -1 || offTime !== -1) {
                 console.log(`Manual mode: Disabling timer for relay ${relay} (${onTime}-${offTime})`);
-                await esp32Service.setTimer(relay, 0, 0);
+                await esp32Service.disableTimer(relay);
                 await new Promise(resolve => setTimeout(resolve, 1000));
               }
             }
@@ -122,7 +122,7 @@ export const ESP32Controller: React.FC = () => {
 
     try {
       console.log(`Disabling timer for relay ${relay}`);
-      const success = await esp32Service.setTimer(relay, 0, 0);
+      const success = await esp32Service.disableTimer(relay);
       
       if (success) {
         console.log(`Timer disabled for relay ${relay}`);
@@ -380,6 +380,14 @@ export const ESP32Controller: React.FC = () => {
     }
   };
 
+  const formatTimerInput = (time: number): string =>
+    time < 0 ? '' : formatTime(time);
+
+  const formatSchedule = (onTime: number, offTime: number): string =>
+    (onTime === -1 && offTime === -1) || (onTime === 0 && offTime === 0)
+      ? 'Disabled'
+      : `${formatTime(onTime)} - ${formatTime(offTime)}`;
+
   const parseTime = (time: string): number | null => {
     if (!time) return null;
     
@@ -486,7 +494,9 @@ export const ESP32Controller: React.FC = () => {
   };
 
   const isTimeInRange = (currentTime: number, onTime: number, offTime: number): boolean => {
-    if (onTime === offTime) return false;
+    if (onTime < 0 || offTime < 0) return false;
+    if (onTime === 0 && offTime === 0) return false;
+    if (onTime === offTime) return true;
     
     if (onTime < offTime) {
       return currentTime >= onTime && currentTime <= offTime;
@@ -545,7 +555,7 @@ export const ESP32Controller: React.FC = () => {
           
           <View style={styles.relayControls}>
             <View style={styles.relayControl}>
-              <Text style={styles.relayTitle}>Relay 1 (Pin 17)</Text>
+              <Text style={styles.relayTitle}>Relay 1</Text>
               <View style={styles.relayStatus}>
                 <Text style={styles.statusText}>
                   Status: <Text style={[styles.statusValue, { color: status.r1 ? '#4CAF50' : '#F44336' }]}>
@@ -556,7 +566,7 @@ export const ESP32Controller: React.FC = () => {
                   <Text style={styles.modeText}>🔧 Manual Mode - Timer Disabled</Text>
                 ) : (
                   <Text style={styles.timerActiveText}>
-                    ⏰ Schedule: {formatTime(status.r1_on)} - {formatTime(status.r1_off)}
+                    ⏰ Schedule: {formatSchedule(status.r1_on, status.r1_off)}
                   </Text>
                 )}
               </View>
@@ -627,7 +637,7 @@ export const ESP32Controller: React.FC = () => {
             </View>
 
             <View style={styles.relayControl}>
-              <Text style={styles.relayTitle}>Relay 2 (Pin 18)</Text>
+              <Text style={styles.relayTitle}>Relay 2</Text>
               <View style={styles.relayStatus}>
                 <Text style={styles.statusText}>
                   Status: <Text style={[styles.statusValue, { color: status.r2 ? '#4CAF50' : '#F44336' }]}>
@@ -638,7 +648,7 @@ export const ESP32Controller: React.FC = () => {
                   <Text style={styles.modeText}>🔧 Manual Mode - Timer Disabled</Text>
                 ) : (
                   <Text style={styles.timerActiveText}>
-                    ⏰ Schedule: {formatTime(status.r2_on)} - {formatTime(status.r2_off)}
+                    ⏰ Schedule: {formatSchedule(status.r2_on, status.r2_off)}
                   </Text>
                 )}
               </View>

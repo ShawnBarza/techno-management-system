@@ -15,8 +15,8 @@ export interface RelayControl {
 
 export interface TimerSchedule {
   relay: number;        // Relay number (1 or 2)
-  on: number;          // On time in HHMM format
-  off: number;         // Off time in HHMM format
+  on: number;           // HHMM; (-1,-1) disables; legacy (0,0) is migrated to disabled
+  off: number;          // HHMM; (-1,-1) disables; legacy (0,0) is migrated to disabled
 }
 
 export interface ESP32Device {

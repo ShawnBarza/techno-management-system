@@ -1,6 +1,7 @@
 import { ESP32Status } from '../types/esp32';
 
 const ESP32_BASE_URL = 'http://192.168.43.58'; // Use the IP from your config
+const DISABLED_TIMER_VALUE = -1;
 
 type StatusUpdateCallback = (status: ESP32Status) => void;
 
@@ -67,6 +68,10 @@ export class ESP32Service {
       console.error(`Failed to set timer for relay ${relay}:`, error);
       return false;
     }
+  }
+
+  public async disableTimer(relay: number): Promise<boolean> {
+    return this.setTimer(relay, DISABLED_TIMER_VALUE, DISABLED_TIMER_VALUE);
   }
 
   // NEW: Add clear override method
